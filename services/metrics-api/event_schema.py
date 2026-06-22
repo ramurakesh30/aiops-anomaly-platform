@@ -7,7 +7,8 @@ from pydantic import BaseModel
 class MetricEvent(
     BaseModel
 ):
-
+    request_id: str
+    
     event_id: str
 
     timestamp: datetime
@@ -30,7 +31,10 @@ class MetricEvent(
     ):
 
         return cls(
-
+            
+            request_id=str(
+                uuid4()
+            ),
             event_id=str(
                 uuid4()
             ),

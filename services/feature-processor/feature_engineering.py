@@ -27,6 +27,9 @@ def build_features(
 
     return FeatureEvent(
 
+        request_id=
+        metric["request_id"],
+
         event_id=
         metric["event_id"],
 

@@ -13,9 +13,15 @@ from kafka_producer import (
     create_producer
 )
 
+from cache_service import (
+    save_features
+)
+
 from logging_config import (
     configure_logging
 )
+
+from kafka_health import check_kafka
 
 import logging
 
@@ -64,6 +70,17 @@ def consume():
                 )
 
                 logger.info(
+                    "request_id=%s feature generated",
+                    feature_event.request_id
+                )
+
+                save_features(
+                    feature_event
+                    .model_dump()
+
+                )
+
+                logger.info(
                     f"Feature generated: "
                     f"{feature_event.model_dump()}"
                 )
@@ -78,6 +95,13 @@ def consume():
                 )
 
                 producer.flush()
+
+                
+                print(
+                    "SENT TO metrics.features",
+                    flush=True
+                )
+                
         except Exception as error:
 
             logger.error(
@@ -102,18 +126,23 @@ def startup():
     ).start()
 
 
-@app.get(
-    "/health"
-)
+@app.get("/health")
 def health():
 
-    logger.info(
-        "HEALTH ENDPOINT CALLED"
-    )
+    kafka = check_kafka()
 
     return {
 
         "status":
+
         "healthy"
+
+        if kafka == "up"
+
+        else "unhealthy",
+
+        "kafka":
+
+        kafka
 
     }

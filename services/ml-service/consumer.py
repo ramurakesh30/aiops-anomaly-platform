@@ -11,6 +11,8 @@ def create_consumer():
 
         bootstrap_servers=
         "kafka:9092",
+        
+        group_id="ml-service-v2",
 
         auto_offset_reset=
         "earliest",

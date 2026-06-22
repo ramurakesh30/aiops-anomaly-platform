@@ -13,6 +13,19 @@ from models import MetricRequest
 from event_schema import (
     MetricEvent
 )
+
+from kafka_health import check_kafka
+
+from metrics import (
+    REQUEST_COUNT
+)
+
+from fastapi.responses import PlainTextResponse
+
+from prometheus_client import (
+    generate_latest
+)
+
 from logging_config import (
     configure_logging
 )
@@ -24,7 +37,6 @@ logger = logging.getLogger(
 )
 
 configure_logging()
-
 
 
 app = FastAPI(
@@ -44,15 +56,24 @@ def startup():
         create_producer()
     )
 
-@app.get(
-    "/health"
-)
+@app.get("/health")
 def health():
+
+    kafka = check_kafka()
 
     return {
 
         "status":
+
         "healthy"
+
+        if kafka == "up"
+
+        else "unhealthy",
+
+        "kafka":
+
+        kafka
 
     }
 
@@ -63,12 +84,18 @@ def health():
 def ingest_metric(
     request: MetricRequest
 ):
+    REQUEST_COUNT.inc()
 
     event = MetricEvent.create(
         host=request.host,
         cpu=request.cpu,
         memory=request.memory,
         disk=request.disk
+    )
+    logger.info(
+        "request_id=%s metric queued host=%s",
+        event.request_id,
+        event.host
     )
 
     producer.send(
@@ -82,3 +109,12 @@ def ingest_metric(
         "message": "Metric queued",
         "event_id": event.event_id
     }
+
+@app.get(
+    "/metrics/prometheus"
+)
+def metrics():
+
+    return PlainTextResponse(
+        generate_latest()
+    )

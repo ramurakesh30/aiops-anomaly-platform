@@ -5,6 +5,8 @@ class FeatureEvent(
     BaseModel
 ):
 
+    request_id: str
+
     event_id: str
 
     timestamp: str
