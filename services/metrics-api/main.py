@@ -13,6 +13,19 @@ from models import MetricRequest
 from event_schema import (
     MetricEvent
 )
+from logging_config import (
+    configure_logging
+)
+
+import logging
+
+logger = logging.getLogger(
+    __name__
+)
+
+configure_logging()
+
+
 
 app = FastAPI(
     title="Metrics API"

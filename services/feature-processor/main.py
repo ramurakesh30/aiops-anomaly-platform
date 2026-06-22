@@ -5,17 +5,27 @@ from fastapi import FastAPI
 
 from consumer import create_consumer
 
-from common.logging_config import (
+from feature_engineering import (
+    build_features
+)
+
+from kafka_producer import (
+    create_producer
+)
+
+from logging_config import (
     configure_logging
 )
 
 import logging
 
-configure_logging()
-
 logger = logging.getLogger(
     __name__
 )
+
+configure_logging()
+
+
 
 app = FastAPI(
     title="Feature Processor"
@@ -39,13 +49,35 @@ def consume():
 
             logger.info("Connected to Kafka")
 
+            producer = create_producer()
+
             for message in consumer:
 
-                logger.info(
-                    "RECEIVED EVENT:",
+                metric = (
                     message.value
                 )
 
+                feature_event = (
+                    build_features(
+                        metric
+                    )
+                )
+
+                logger.info(
+                    f"Feature generated: "
+                    f"{feature_event.model_dump()}"
+                )
+
+                producer.send(
+
+                    "metrics.features",
+
+                    feature_event
+                    .model_dump()
+
+                )
+
+                producer.flush()
         except Exception as error:
 
             logger.error(

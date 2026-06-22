@@ -3,6 +3,17 @@ import time
 
 from kafka import KafkaProducer
 
+from logging_config import (
+    configure_logging
+)
+
+import logging
+
+logger = logging.getLogger( __name__)
+
+configure_logging()
+
+
 
 def create_producer():
 
