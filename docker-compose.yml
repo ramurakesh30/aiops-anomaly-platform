@@ -204,3 +204,21 @@ services:
       timeout: 10s
 
       retries: 3
+  
+  dlq-monitor:
+
+    build:
+      context: ./services/dlq-monitor
+    
+    depends_on:
+    - kafka
+  
+  jaeger:
+
+    image: jaegertracing/all-in-one:latest
+
+    ports:
+
+      - "16686:16686"
+
+      - "4318:4318"

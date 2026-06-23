@@ -4,9 +4,7 @@ from uuid import uuid4
 from pydantic import BaseModel
 
 
-class MetricEvent(
-    BaseModel
-):
+class MetricEvent(BaseModel):
 
     event_id: str
 
@@ -21,29 +19,13 @@ class MetricEvent(
     disk: float
 
     @classmethod
-    def create(
-        cls,
-        host: str,
-        cpu: float,
-        memory: float,
-        disk: float
-    ):
+    def create(cls, host: str, cpu: float, memory: float, disk: float):
 
         return cls(
-
-            event_id=str(
-                uuid4()
-            ),
-
-            timestamp=
-            datetime.utcnow(),
-
+            event_id=str(uuid4()),
+            timestamp=datetime.utcnow(),
             host=host,
-
             cpu=cpu,
-
             memory=memory,
-
-            disk=disk
-
+            disk=disk,
         )

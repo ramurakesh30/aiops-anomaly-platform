@@ -1,40 +1,17 @@
 import json
 from pathlib import Path
 
-
-ALERT_FILE = (
-    Path(
-        "alerts.json"
-    )
-)
+ALERT_FILE = Path("alerts.json")
 
 
-def save_alert(
-    alert: dict
-):
+def save_alert(alert: dict):
 
     existing = []
 
     if ALERT_FILE.exists():
 
-        existing = json.loads(
+        existing = json.loads(ALERT_FILE.read_text())
 
-            ALERT_FILE.read_text()
+    existing.append(alert)
 
-        )
-
-    existing.append(
-        alert
-    )
-
-    ALERT_FILE.write_text(
-
-        json.dumps(
-
-            existing,
-
-            indent=2
-
-        )
-
-    )
+    ALERT_FILE.write_text(json.dumps(existing, indent=2))

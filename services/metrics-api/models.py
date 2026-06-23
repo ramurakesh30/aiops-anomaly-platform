@@ -1,9 +1,7 @@
 from pydantic import BaseModel
 
 
-class MetricRequest(
-    BaseModel
-):
+class MetricRequest(BaseModel):
 
     host: str
 

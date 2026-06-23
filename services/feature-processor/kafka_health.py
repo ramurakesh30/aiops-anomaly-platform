@@ -6,11 +6,7 @@ def check_kafka():
     try:
 
         consumer = KafkaConsumer(
-
-            bootstrap_servers="kafka:9092",
-
-            request_timeout_ms=3000
-
+            bootstrap_servers="kafka:9092", request_timeout_ms=3000
         )
 
         consumer.close()

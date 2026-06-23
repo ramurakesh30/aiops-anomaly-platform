@@ -1,9 +1,7 @@
 from pydantic import BaseModel
 
 
-class FeatureEvent(
-    BaseModel
-):
+class FeatureEvent(BaseModel):
 
     request_id: str
 

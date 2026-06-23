@@ -1,0 +1,18 @@
+[tool.ruff]
+
+line-length = 88
+
+target-version = "py314"
+
+exclude = [
+    ".git",
+    "__pycache__",
+    ".venv",
+    "migrations"
+]
+
+[tool.black]
+
+line-length = 88
+
+target-version = ["py314"]

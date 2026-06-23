@@ -6,9 +6,38 @@ from sqlalchemy import pool
 from alembic import context
 from models import Base
 
+from dotenv import load_dotenv
+import os
+
+load_dotenv()
+
+POSTGRES_DB = os.getenv("POSTGRES_DB")
+
+POSTGRES_USER = os.getenv("POSTGRES_USER")
+
+POSTGRES_PASSWORD = os.getenv("POSTGRES_PASSWORD")
+
+POSTGRES_HOST = os.getenv("POSTGRES_HOST")
+
+POSTGRES_PORT = os.getenv("POSTGRES_PORT")
+
+config = context.config
+
+DATABASE_URL = (
+    f"postgresql://"
+    f"{POSTGRES_USER}:"
+    f"{POSTGRES_PASSWORD}@"
+    f"{POSTGRES_HOST}:"
+    f"{POSTGRES_PORT}/"
+    f"{POSTGRES_DB}"
+)
+
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
-config = context.config
+config.set_main_option(
+    "sqlalchemy.url",
+    DATABASE_URL
+)
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
@@ -64,9 +93,7 @@ def run_migrations_online():
     )
 
     with connectable.connect() as connection:
-        context.configure(
-            connection=connection, target_metadata=target_metadata
-        )
+        context.configure(connection=connection, target_metadata=target_metadata)
 
         with context.begin_transaction():
             context.run_migrations()

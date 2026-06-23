@@ -1,49 +1,45 @@
 import threading
-import time
 
 from fastapi import FastAPI
 
 from consumer import create_consumer
 
-from feature_engineering import (
-    build_features
-)
+from feature_engineering import build_features
 
-from kafka_producer import (
-    create_producer
-)
+from kafka_producer import create_producer
 
-from cache_service import (
-    save_features
-)
+from cache_service import save_features
 
-from logging_config import (
-    configure_logging
-)
+from logging_config import configure_logging
 
 from kafka_health import check_kafka
 
+from fastapi.responses import PlainTextResponse
+
+from prometheus_client import generate_latest
+
+from metrics import DLQ_EVENTS, FEATURE_EVENTS
+
 import logging
 
-logger = logging.getLogger(
-    __name__
-)
+logger = logging.getLogger(__name__)
 
 configure_logging()
 
+from tracing import configure_tracing
+
+tracer = configure_tracing("feature-processor")
 
 
-app = FastAPI(
-    title="Feature Processor"
-)
-logger.info(
-    "MAIN.PY LOADED"
-)
+app = FastAPI(title="Feature Processor")
+logger.info("MAIN.PY LOADED")
 
 
 def consume():
 
     logger.info("Consumer thread starting...")
+
+    producer = create_producer()
 
     while True:
 
@@ -55,75 +51,51 @@ def consume():
 
             logger.info("Connected to Kafka")
 
-            producer = create_producer()
-
             for message in consumer:
 
-                metric = (
-                    message.value
-                )
+                with tracer.start_as_current_span("generate_features"):
+                    print("TRACE CREATED", flush=True)
 
-                feature_event = (
-                    build_features(
-                        metric
+                    metric = message.value
+
+                    feature_event = build_features(metric)
+                    FEATURE_EVENTS.inc()
+
+                    logger.info(
+                        "request_id=%s feature generated", feature_event.request_id
                     )
-                )
 
-                logger.info(
-                    "request_id=%s feature generated",
-                    feature_event.request_id
-                )
+                    save_features(feature_event.model_dump())
 
-                save_features(
-                    feature_event
-                    .model_dump()
+                    logger.info(f"Feature generated: " f"{feature_event.model_dump()}")
 
-                )
+                    producer.send("metrics.features", feature_event.model_dump())
 
-                logger.info(
-                    f"Feature generated: "
-                    f"{feature_event.model_dump()}"
-                )
+                    producer.flush()
 
-                producer.send(
+                    print("SENT TO metrics.features", flush=True)
 
-                    "metrics.features",
-
-                    feature_event
-                    .model_dump()
-
-                )
-
-                producer.flush()
-
-                
-                print(
-                    "SENT TO metrics.features",
-                    flush=True
-                )
-                
         except Exception as error:
 
+            logger.error(f"DLQ EVENT: {error}")
+
+            DLQ_EVENTS.inc()
+
+            producer.send("metrics.raw.dlq", {"error": str(error), "payload": metric})
+
+            producer.flush()
+
             logger.error(
-                f"Consumer error: {error}"
+                "request_id=%s sent to dlq error=%s", metric.get("request_id"), error
             )
 
-@app.on_event(
-    "startup"
-)
+
+@app.on_event("startup")
 def startup():
 
-    logger.info(
-        "STARTUP EVENT FIRED"
-    )
+    logger.info("STARTUP EVENT FIRED")
 
-    threading.Thread(
-
-        target=consume,
-
-        daemon=True
-
-    ).start()
+    threading.Thread(target=consume, daemon=True).start()
 
 
 @app.get("/health")
@@ -131,18 +103,10 @@ def health():
 
     kafka = check_kafka()
 
-    return {
+    return {"status": "healthy" if kafka == "up" else "unhealthy", "kafka": kafka}
 
-        "status":
 
-        "healthy"
+@app.get("/metrics/prometheus")
+def metrics():
 
-        if kafka == "up"
-
-        else "unhealthy",
-
-        "kafka":
-
-        kafka
-
-    }
+    return PlainTextResponse(generate_latest())

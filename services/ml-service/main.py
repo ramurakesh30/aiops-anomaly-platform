@@ -5,17 +5,10 @@ from fastapi import FastAPI
 
 from consumer import create_consumer
 
-from cache_service import (
-    get_features
-)
 
-from kafka_producer import (
-    create_producer
-)
+from kafka_producer import create_producer
 
-from predictor import (
-    predict
-)
+from predictor import predict
 
 from redis_health import check_redis
 
@@ -23,29 +16,23 @@ from kafka_health import check_kafka
 
 from fastapi.responses import PlainTextResponse
 
-from prometheus_client import (
-    generate_latest
-)
+from prometheus_client import generate_latest
 
-from metrics import (
-    ANOMALY_COUNT
-)
+from metrics import ANOMALY_COUNT
 
-from logging_config import (
-    configure_logging
-)
+from logging_config import configure_logging
 
 import logging
 
-logger = logging.getLogger(
-    __name__
-)
+logger = logging.getLogger(__name__)
 
 configure_logging()
 
-app = FastAPI(
-    title="ML Service"
-)
+from tracing import configure_tracing
+
+tracer = configure_tracing("ml-service")
+
+app = FastAPI(title="ML Service")
 
 
 def consume():
@@ -54,128 +41,68 @@ def consume():
 
         try:
 
-            print(
-                "Creating Kafka consumer...",
-                flush=True
-            )
+            print("Creating Kafka consumer...", flush=True)
 
-            consumer = (
-                create_consumer()
-            )
+            consumer = create_consumer()
 
-            print(
-                "Connected to Kafka",
-                flush=True
-            )
+            print("Connected to Kafka", flush=True)
 
             producer = create_producer()
 
             for message in consumer:
 
-                event = (
-                    message.value
-                )
+                event = message.value
 
                 print("FEATURE EVENT:", event, flush=True)
 
                 request_id = event["request_id"]
 
-
-                result = predict(
-
-                    cpu=
-                    event["cpu"],
-
-                    memory=
-                    event["memory"],
-
-                    disk=
-                    event["disk"]
-
-                )
-
-                logger.info(
-                    "request_id=%s anomaly=%s score=%s",
-                    request_id,
-                    result["anomaly"],
-                    result["score"]
-                )
-
-                if result["anomaly"]:
-
-                    ANOMALY_COUNT.inc()
-
-                    alert = {
-                        "request_id":
-                        event["request_id"],
-
-                        "event_id":
-                        event["event_id"],
-
-                        "host":
-                        event["host"],
-
-                        "cpu":
-                        event["cpu"],
-
-                        "memory":
-                        event["memory"],
-
-                        "disk":
-                        event["disk"],
-
-                        "score":
-                        result["score"]
-
-                    }
-
-                    producer.send(
-
-                        "alerts.anomaly",
-
-                        alert
-
+                with tracer.start_as_current_span("predict_anomaly"):
+                    print("TRACE CREATED", flush=True)
+                    result = predict(
+                        cpu=event["cpu"], memory=event["memory"], disk=event["disk"]
                     )
 
-                    producer.flush()
-
-                    print(
-
-                        f"ALERT CREATED: {alert}",
-
-                        flush=True
-
+                    logger.info(
+                        "request_id=%s anomaly=%s score=%s",
+                        request_id,
+                        result["anomaly"],
+                        result["score"],
                     )
+
+                    if result["anomaly"]:
+
+                        ANOMALY_COUNT.inc()
+
+                        alert = {
+                            "request_id": event["request_id"],
+                            "event_id": event["event_id"],
+                            "host": event["host"],
+                            "cpu": event["cpu"],
+                            "memory": event["memory"],
+                            "disk": event["disk"],
+                            "score": result["score"],
+                        }
+
+                        producer.send("alerts.anomaly", alert)
+
+                        producer.flush()
+
+                        print(f"ALERT CREATED: {alert}", flush=True)
 
         except Exception as error:
 
-            print(
-                f"Kafka unavailable: {error}",
-                flush=True
-            )
+            print(f"Kafka unavailable: {error}", flush=True)
 
-            time.sleep(
-                5
-            )
+            time.sleep(5)
 
 
-@app.on_event(
-    "startup"
-)
+@app.on_event("startup")
 def startup():
 
-    print(
-        "ML Service startup",
-        flush=True
-    )
+    print("ML Service startup", flush=True)
 
-    threading.Thread(
-
-        target=consume,
-
-        daemon=True
-
-    ).start()
+    threading.Thread(target=consume, daemon=True).start()
 
 
 @app.get("/health")
@@ -185,45 +112,18 @@ def health():
 
     kafka = check_kafka()
 
-    status = (
+    status = "healthy" if redis == "up" and kafka == "up" else "unhealthy"
 
-        "healthy"
+    return {"status": status, "redis": redis, "kafka": kafka}
 
-        if redis == "up"
 
-        and kafka == "up"
-
-        else "unhealthy"
-
-    )
-
-    return {
-
-        "status": status,
-
-        "redis": redis,
-
-        "kafka": kafka
-
-    }
-
-@app.get(
-    "/model-info"
-)
+@app.get("/model-info")
 def model_info():
 
-    return {
+    return {"model": "IsolationForest"}
 
-        "model":
-        "IsolationForest"
 
-    }
-
-@app.get(
-    "/metrics/prometheus"
-)
+@app.get("/metrics/prometheus")
 def metrics():
 
-    return PlainTextResponse(
-        generate_latest()
-    )
+    return PlainTextResponse(generate_latest())

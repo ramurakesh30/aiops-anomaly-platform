@@ -1,13 +1,6 @@
-from sqlalchemy import (
-    Column,
-    Float,
-    Integer,
-    String
-)
+from sqlalchemy import Column, Float, Integer, String
 
-from sqlalchemy.orm import (
-    declarative_base
-)
+from sqlalchemy.orm import declarative_base
 
 Base = declarative_base()
 
@@ -16,39 +9,19 @@ class Alert(Base):
 
     __tablename__ = "alerts"
 
-    id = Column(
-        Integer,
-        primary_key=True
-    )
+    id = Column(Integer, primary_key=True)
 
-    request_id = Column(
-        String
-    )
-    
-    event_id = Column(
-        String
-    )
+    request_id = Column(String)
 
-    host = Column(
-        String
-    )
+    event_id = Column(String)
 
-    cpu = Column(
-        Float
-    )
+    host = Column(String)
 
-    memory = Column(
-        Float
-    )
+    cpu = Column(Float)
 
-    disk = Column(
-        Float
-    )
+    memory = Column(Float)
 
-    score = Column(
-        Float
-    )
-    severity = Column(
-        String,
-        nullable=True
-    )
+    disk = Column(Float)
+
+    score = Column(Float)
+    severity = Column(String, nullable=True)

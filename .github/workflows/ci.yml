@@ -1,0 +1,55 @@
+name: AIOps Platform CI
+
+on:
+
+  push:
+
+    branches:
+
+      - main
+
+  pull_request:
+
+jobs:
+
+  build:
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Checkout
+
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+
+        uses: actions/setup-python@v5
+
+        with:
+
+          python-version: "3.12"
+
+      - name: Install Dependencies
+
+        run: |
+
+          pip install pytest
+
+      - name: Run Tests
+
+        run: |
+
+          pytest
+      
+      - name: Install Ruff
+
+        run: |
+
+          pip install ruff
+
+      - name: Run Lint
+        run: ruff check .
+
+      - name: Build All Services
+        run: docker compose build

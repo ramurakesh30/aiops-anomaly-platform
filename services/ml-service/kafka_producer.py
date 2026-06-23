@@ -11,19 +11,10 @@ def create_producer():
         try:
 
             producer = KafkaProducer(
-
-                bootstrap_servers=
-                "kafka:9092",
-
-                value_serializer=
-                lambda value:
-                json.dumps(
-                    value,
-                    default=str
-                ).encode(
+                bootstrap_servers="kafka:9092",
+                value_serializer=lambda value: json.dumps(value, default=str).encode(
                     "utf-8"
-                )
-
+                ),
             )
 
             return producer

@@ -1,3 +1,4 @@
+import time
 import json
 
 from kafka import KafkaProducer
@@ -5,17 +6,23 @@ from kafka import KafkaProducer
 
 def create_producer():
 
-    return KafkaProducer(
+    while True:
 
-        bootstrap_servers=
-        "kafka:9092",
+        try:
 
-        value_serializer=
-        lambda value:
-        json.dumps(
-            value
-        ).encode(
-            "utf-8"
-        )
+            producer = KafkaProducer(
+                bootstrap_servers="kafka:9092",
+                value_serializer=lambda value: json.dumps(value, default=str).encode(
+                    "utf-8"
+                ),
+            )
 
-    )
+            print("Connected to Kafka Producer", flush=True)
+
+            return producer
+
+        except Exception as error:
+
+            print(f"Kafka unavailable: {error}", flush=True)
+
+            time.sleep(5)
